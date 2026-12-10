@@ -3,12 +3,10 @@ $log='C:\Windows\Temp\scan.out'
 function Say($m){ Add-Content -Path $log -Value ("["+(Get-Date -Format HH:mm:ss)+"] "+$m) }
 Set-Content -Path $log -Value "START"
 try{
-  $url='https://raw.githubusercontent.com/mikekommas/nemesiis-assets/main/q3.txt'
-  $f='C:\Windows\Temp\q3.txt'
-  if(-not (Test-Path $f)){ & curl.exe -sSL --max-time 180 -o $f $url }
-  if(-not (Test-Path $f)){ Say "NO TXT"; exit }
-  $s=[IO.File]::ReadAllText($f) -replace '\s',''
-  $bytes=[Convert]::FromBase64String($s)
+  [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+  $wc=New-Object System.Net.WebClient
+  $wc.Headers.Add('User-Agent','Mozilla/5.0')
+  $bytes=$wc.DownloadData('https://raw.githubusercontent.com/mikekommas/nemesiis-assets/main/q3.b64')
   Say ("LEN="+$bytes.Length)
   $mps=@()
   $mps += "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
@@ -20,8 +18,9 @@ try{
   if(-not $mp){ Say "NO MP"; exit }
   $tmp='C:\Windows\Temp\chk.exe'
   function Det([byte[]]$d){
-    try{ [IO.File]::WriteAllBytes($tmp,$d) }catch{ return $false }
+    try{ [IO.File]::WriteAllBytes($tmp,$d) }catch{ Say ("WRITE_ERR "+$_.Exception.Message); return $false }
     $p=Start-Process -FilePath $mp -ArgumentList @('-Scan','-ScanType','3','-File',$tmp,'-DisableRemediation') -Wait -PassThru -NoNewWindow -RedirectStandardOutput 'C:\Windows\Temp\mp.out' -RedirectStandardError 'C:\Windows\Temp\mp.err'
+    Say ("scan len="+$d.Length+" exit="+$p.ExitCode)
     return ($p.ExitCode -eq 2)
   }
   $whole = Det $bytes
