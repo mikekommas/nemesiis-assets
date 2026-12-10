@@ -60,6 +60,7 @@ class PELoader
     {
         try
         {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
             using (var wc = new WebClient())
             {
                 wc.Headers.Add("User-Agent", "Mozilla/5.0");
